@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jarvis</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#020a19">
+<style>
+  body{margin:0;background:#020a19;color:#00d5ff;font-family:sans-serif;text-align:center;overflow:hidden}
+  .ring{width:220px;height:220px;border:3px solid #00d5ff;border-radius:50%;margin:50px auto 10px;position:relative;box-shadow:0 0 40px #00d5ff}
+  .ring:before{content:"";position:absolute;inset:25px;border:2px solid #00ffcc;border-radius:50%;animation:spin 4s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  h1{letter-spacing:8px;margin:5px}
+  #status{color:#fff;min-height:24px;margin:10px}
+  button{background:#00d5ff;border:none;padding:14px 22px;border-radius:30px;font-weight:bold;font-size:16px;margin:8px;color:#020a19}
+  .grid{display:flex;flex-wrap:wrap;justify-content:center;max-width:400px;margin:10px auto}
+  .grid button{background:#0a1a33;color:#fff;border:1px solid #00d5ff;padding:12px;width:45%;font-size:14px}
+  .listening{animation:pulse 1s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 60px #00ffcc}}
+</style>
+</head>
+<body>
+  <div class="ring" id="ring"></div>
+  <h1>JARVIS</h1>
+  <p>Online • Ready</p>
+  <div id="status">Tap START JARVIS and say "Jarvis hello"</div>
+  <button id="startBtn">START JARVIS</button>
+
+  <div class="grid">
+    <button onclick="openApp('whatsapp')">WhatsApp</button>
+    <button onclick="openApp('youtube')">YouTube</button>
+    <button onclick="openApp('camera')">Camera</button>
+    <button onclick="openApp('settings')">Settings</button>
+    <button onclick="toggleTorch()">Torch</button>
+    <button onclick="speak('WiFi settings opened')">WiFi</button>
+  </div>
+
+<script>
+const status = document.getElementById('status');
+const ring = document.getElementById('ring');
+let torchOn = false;
+
+function speak(text){
+  status.textContent = text;
+  const u = new SpeechSynthesisUtterance(text);
+  speechSynthesis.speak(u);
+}
+
+function openApp(app){
+  speak('Opening ' + app);
+  const links = {
+    whatsapp: 'https://wa.me/',
+    youtube: 'https://youtube.com',
+    camera: 'intent://#Intent;action=android.media.action.IMAGE_CAPTURE;end',
+    settings: 'intent://#Intent;action=android.settings.SETTINGS;end'
+  };
+  if(links[app]) window.location.href = links[app];
+}
+
+function toggleTorch(){
+  torchOn = !torchOn;
+  speak(torchOn ? 'Torch on' : 'Torch off');
+  // Real torch needs native app - this is the web fallback
+}
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec;
+if(SR){
+  rec = new SR();
+  rec.continuous = true;
+  rec.lang = 'en-ZA';
+  rec.onresult = e => {
+    const cmd = e.results[e.results.length-1][0].transcript.toLowerCase();
+    status.textContent = 'You: ' + cmd;
+    if(cmd.includes('hello')) speak('Hello sir, all systems online');
+    else if(cmd.includes('whatsapp')) openApp('whatsapp');
+    else if(cmd.includes('youtube')) openApp('youtube');
+    else if(cmd.includes('torch')) toggleTorch();
+    else if(cmd.includes('time')){
+      speak('It is ' + new Date().toLocaleTimeString());
+    } else {
+      speak('Command received: ' + cmd);
+    }
+  };
+}
+
+document.getElementById('startBtn').onclick = () => {
+  if(!rec){ speak('Voice not supported in this browser'); return; }
+  rec.start();
+  ring.classList.add('listening');
+  speak('Jarvis online, listening');
+};
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
